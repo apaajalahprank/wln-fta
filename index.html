@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Valentine's Day! 💞</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 50%, #fecdd3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .font-cursive {
+            font-family: 'Sacramento', cursive;
+        }
+
+        .font-handwriting {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 182, 193, 0.6);
+            box-shadow: 0 15px 35px rgba(225, 29, 72, 0.15);
+        }
+
+        /* Floating Hearts Canvas */
+        #heartCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Lock Screen Animation */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 50%, #fecdd3 100%);
+            z-index: 1000;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        /* Flip Cards */
+        .card-wrapper {
+            perspective: 1000px;
+        }
+
+        .flip-card {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .flip-card.open {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            backface-visibility: hidden;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Photo Frame Hover */
+        .photo-frame-container {
+            transition: all 0.3s ease;
+        }
+        .photo-frame-container:hover {
+            transform: scale(1.03) rotate(1deg);
+        }
+
+        /* Pulse glowing heart */
+        @keyframes pulse-slow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex items-center justify-center p-4 min-h-screen">
+
+    <!-- Background Canvas for Animated Floating Hearts -->
+    <canvas id="heartCanvas"></canvas>
+
+    <!-- Lock Screen Passcode Container -->
+    <div id="lock-screen" class="flex items-center justify-center p-4">
+        <div id="passcode-box" class="glass-card rounded-3xl p-8 max-w-sm w-full text-center border-4 border-rose-300 relative shadow-2xl">
+            <div class="w-16 h-16 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl animate-pulse-slow">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-rose-600 mb-2 font-handwriting">Masukkan Kode Rahasia 🔒</h2>
+            <p class="text-xs text-gray-600 mb-6">Masukkan tanggal lahir / angka spesial kita untuk membuka pesan ini 💞</p>
+            
+            <div class="space-y-4">
+                <input type="password" id="passcode-input" placeholder="**** " maxlength="10" 
+                       class="w-full px-4 py-3 rounded-2xl border-2 border-rose-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-center text-xl font-semibold text-rose-600 tracking-widest bg-white/80">
+                
+                <button onclick="checkPasscode()" class="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition duration-200 text-base">
+                    Buka Pesan ❤️
+                </button>
+            </div>
+
+            <p id="error-msg" class="text-xs text-rose-600 font-medium mt-4 hidden">
+                kode salah, coba inget inget lagi sayang
+            </p>
+            <p class="text-[10px] text-rose-400 mt-4 italic">Clue default: berapa hayo</p>
+        </div>
+    </div>
+
+    <!-- Main Romantic Content (Hidden until unlocked) -->
+    <main id="main-content" class="relative z-10 w-full max-w-2xl my-8 opacity-0 invisible transition-opacity duration-1000">
+        
+        <!-- Audio BGM Toggle Button -->
+        <div class="flex justify-end mb-4">
+            <button onclick="toggleMusic()" id="musicBtn" class="px-4 py-2 bg-white/80 backdrop-blur rounded-full shadow border border-rose-200 text-xs text-rose-600 font-semibold flex items-center gap-2 hover:bg-rose-50 transition">
+                <i class="fa-solid fa-music text-rose-500" id="musicIcon"></i>
+                <span id="musicText">Putar Musik Romantis 🎵</span>
+            </button>
+        </div>
+
+        <!-- Main Card Wrapper -->
+        <div class="glass-card rounded-3xl p-6 md:p-10 border-4 border-rose-200 shadow-2xl relative overflow-hidden">
+            
+            <!-- Hero Header & Photo Frame -->
+            <div class="text-center mb-8">
+                <div class="photo-frame-container inline-block p-3 bg-white rounded-full shadow-lg border-4 border-rose-300 mb-4 relative">
+                    <div class="w-36 h-36 md:w-44 md:h-44 rounded-full overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?q=80&w=500" 
+                             alt="Foto Kita" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='https://placehold.co/400x400/fecdd3/e11d48?text=Foto+Kita'">
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-rose-500 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-md">
+                        💖
+                    </div>
+                </div>
+
+                <h1 class="text-4xl md:text-5xl font-handwriting font-bold text-rose-600 mb-2">
+                    Happy Valentine's Day! 💕
+                </h1>
+                <p class="text-xs md:text-sm text-rose-400 font-medium uppercase tracking-wider">
+                    Untuk Seseorang Yang Paling Spesial
+                </p>
+            </div>
+
+            <!-- Romantic Message Letter -->
+            <div class="bg-white/80 p-6 rounded-2xl border border-rose-100 shadow-sm mb-8 text-center space-y-4">
+                <p class="text-gray-700 text-sm md:text-base leading-relaxed">
+                    Hai Sayang, <br>
+                    Selamat Hari Valentine! Terima kasih sudah selalu ada, membuat hari-hariku jadi lebih berwarna, dan mengisi hidupku dengan kebahagiaan tak terhingga.
+                </p>
+                <p class="text-gray-700 text-sm md:text-base leading-relaxed">
+                    Semoga kita bisa terus sama-sama, makin saling menyayangi, dan menciptakan lebih banyak kenangan indah ke depannya. <span class="font-bold text-rose-600">I love you so much! 🥰</span>
+                </p>
+            </div>
+
+            <!-- Realtime Relationship Counter -->
+            <div class="mb-8 text-center">
+                <h3 class="text-sm font-bold text-rose-700 uppercase tracking-wider mb-3 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-stopwatch text-rose-500"></i> Kita Telah Bersama Selama
+                </h3>
+                <div class="grid grid-cols-4 gap-2 md:gap-4 max-w-md mx-auto">
+                    <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl">
+                        <span id="counterDays" class="block text-2xl md:text-3xl font-bold text-rose-600">280</span>
+                        <span class="text-[10px] uppercase text-gray-500 font-semibold">Hari</span>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl">
+                        <span id="counterHours" class="block text-2xl md:text-3xl font-bold text-rose-600">6570,01</span>
+                        <span class="text-[10px] uppercase text-gray-500 font-semibold">Jam</span>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl">
+                        <span id="counterMinutes" class="block text-2xl md:text-3xl font-bold text-rose-600">394200</span>
+                        <span class="text-[10px] uppercase text-gray-500 font-semibold">Menit</span>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl">
+                        <span id="counterSeconds" class="block text-2xl md:text-3xl font-bold text-rose-600">2,628e+6
+
+                        </span>
+                        <span class="text-[10px] uppercase text-gray-500 font-semibold">Detik</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Flip Love Notes -->
+            <div class="mb-8">
+                <h3 class="text-xl font-handwriting font-bold text-rose-700 text-center mb-4">
+                    Alasan Kenapa Aku Cinta Kamu 💌
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Note 1 -->
+                    <div class="card-wrapper h-28">
+                        <div class="flip-card w-full h-full relative" onclick="this.classList.toggle('open')">
+                            <div class="card-front absolute inset-0 bg-white rounded-2xl p-4 flex items-center justify-center border-2 border-rose-200 shadow-sm text-rose-600 font-medium text-xs">
+                                ✉️ Klik untuk membuka alasan #1
+                            </div>
+                            <div class="card-back absolute inset-0 bg-rose-500 text-white rounded-2xl p-4 flex items-center justify-center text-center text-xs font-medium shadow-md">
+                                Senyumanmu selalu berhasil menghapus semua rasa lelahku. 💞
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Note 2 -->
+                    <div class="card-wrapper h-28">
+                        <div class="flip-card w-full h-full relative" onclick="this.classList.toggle('open')">
+                            <div class="card-front absolute inset-0 bg-white rounded-2xl p-4 flex items-center justify-center border-2 border-rose-200 shadow-sm text-rose-600 font-medium text-xs">
+                                ✉️ Klik untuk membuka alasan #2
+                            </div>
+                            <div class="card-back absolute inset-0 bg-rose-500 text-white rounded-2xl p-4 flex items-center justify-center text-center text-xs font-medium shadow-md">
+                                Kebaikan hatimu membuatku selalu bersyukur memilikimu. 💖
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Proposal Section -->
+            <div class="text-center pt-4 border-t border-rose-100">
+                <h3 class="text-2xl md:text-3xl font-handwriting font-bold text-rose-700 mb-3">
+                    sama aku trus ya sayangg
+                </h3>
+                <p class="text-xs text-gray-500 mb-6">Pilih jawabanmu secara jujur ya! </p>
+
+                <div id="buttonContainer" class="flex flex-wrap items-center justify-center gap-4 min-h-[60px] relative">
+                    <!-- Yes Button -->
+                    <button onclick="handleLoveClick()" class="px-8 py-3.5 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition duration-200 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-heart"></i> Klik Jika Kamu Sayang Aku ❤️
+                    </button>
+
+                    <!-- Fleeing No Button -->
+                    <button id="noBtn" class="px-6 py-2.5 bg-gray-200 text-gray-600 font-medium rounded-full text-xs shadow transition-all duration-150">
+                        Tidak
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="text-center text-xs text-rose-400 mt-6">
+            Dibuat dengan segenap cinta ❤️ untuk pasangan tersayang.
+        </footer>
+    </main>
+
+    <!-- Custom Celebration Modal (Replaces Browser Alert) -->
+    <div id="loveModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-rose-300 transform scale-95 transition-all">
+            <div class="text-5xl mb-4">🎉 💕 💖</div>
+            <h3 class="text-2xl font-handwriting font-bold text-rose-600 mb-2">Makasih Ya Sayang!</h3>
+            <p class="text-xs text-gray-600 leading-relaxed mb-6">
+                Aku juga sayanggg banget sama kamu! Terima kasih sudah jadi bagian terbaik dalam hidupku! ❤️✨
+            </p>
+            <button onclick="closeModal()" class="w-full py-3 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-2xl shadow transition text-xs">
+                Peluk & Cium Dari Jauh 🫂🤍
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Set Secret Passcode (Default: 1402)
+        const SECRET_CODE = "1402";
+
+        // Set Relationship Start Date (Year, Month - 1, Day)
+        const relationshipStartDate = new Date(2023, 1, 14, 0, 0, 0);
+
+        // Web Audio API Melody Generator (No external music files needed)
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let musicTimer = null;
+
+        function playRomanticChime() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const notes = [261.63, 329.63, 392.00, 523.25, 659.25]; // C, E, G, C5, E5
+            let delay = 0;
+            notes.forEach((freq, idx) => {
+                setTimeout(() => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 1.2);
+                }, delay);
+                delay += 180;
+            });
+        }
+
+        function toggleMusic() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const musicText = document.getElementById('musicText');
+            const musicIcon = document.getElementById('musicIcon');
+
+            if (isMusicPlaying) {
+                clearInterval(musicTimer);
+                isMusicPlaying = false;
+                musicText.innerText = "Putar Musik Romantis 🎵";
+                musicIcon.className = "fa-solid fa-music text-rose-500";
+            } else {
+                isMusicPlaying = true;
+                musicText.innerText = "Hentikan Musik ⏸️";
+                musicIcon.className = "fa-solid fa-pause text-rose-500";
+                
+                // Play ambient arpeggio cycle
+                const melody = [329.63, 392.00, 440.00, 523.25, 440.00, 392.00];
+                let index = 0;
+                musicTimer = setInterval(() => {
+                    if (!isMusicPlaying) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = melody[index % melody.length];
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 1.5);
+                    index++;
+                }, 600);
+            }
+        }
+
+        // Check Passcode Logic
+        function checkPasscode() {
+            const inputCode = document.getElementById("passcode-input").value.trim();
+            const errorMsg = document.getElementById("error-msg");
+            const lockScreen = document.getElementById("lock-screen");
+            const mainContent = document.getElementById("main-content");
+            const passcodeBox = document.getElementById("passcode-box");
+
+            if (inputCode === SECRET_CODE) {
+                playRomanticChime();
+                lockScreen.style.opacity = "0";
+                setTimeout(() => {
+                    lockScreen.style.display = "none";
+                    mainContent.classList.remove("opacity-0", "invisible");
+                    mainContent.classList.add("opacity-100", "visible");
+                    startHeartParticles();
+                }, 800);
+            } else {
+                errorMsg.classList.remove("hidden");
+                passcodeBox.classList.add("shake");
+                setTimeout(() => passcodeBox.classList.remove("shake"), 400);
+            }
+        }
+
+        // Allow Enter key to unlock
+        document.getElementById("passcode-input").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                checkPasscode();
+            }
+        });
+
+        // Custom Modal replaced alert()
+        function handleLoveClick() {
+            createHeartExplosion();
+            playRomanticChime();
+            document.getElementById("loveModal").classList.remove("hidden");
+        }
+
+        function closeModal() {
+            document.getElementById("loveModal").classList.add("hidden");
+        }
+
+        // Fleeing "No" Button Logic
+        const noBtn = document.getElementById('noBtn');
+        const container = document.getElementById('buttonContainer');
+
+        function moveNoButton() {
+            if (!container || !noBtn) return;
+            const containerRect = container.getBoundingClientRect();
+            const btnRect = noBtn.getBoundingClientRect();
+
+            const maxX = Math.max(10, containerRect.width - btnRect.width);
+            const maxY = Math.max(10, containerRect.height - btnRect.height);
+
+            const randomX = Math.floor(Math.random() * maxX);
+            const randomY = Math.floor(Math.random() * maxY);
+
+            noBtn.style.position = 'absolute';
+            noBtn.style.left = `${randomX}px`;
+            noBtn.style.top = `${randomY}px`;
+        }
+
+        if (noBtn) {
+            noBtn.addEventListener('mouseenter', moveNoButton);
+            noBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                moveNoButton();
+            });
+        }
+
+        // Realtime Relationship Counter
+        function updateCounter() {
+            const now = new Date();
+            const diff = now - relationshipStartDate;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / 1000 / 60) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+
+            document.getElementById('counterDays').innerText = days;
+            document.getElementById('counterHours').innerText = hours;
+            document.getElementById('counterMinutes').innerText = minutes;
+            document.getElementById('counterSeconds').innerText = seconds;
+        }
+        setInterval(updateCounter, 1000);
+        updateCounter();
+
+        // Heart Explosion Particle Effect
+        function createHeartExplosion() {
+            const count = 35;
+            for (let i = 0; i < count; i++) {
+                const heart = document.createElement('div');
+                heart.innerHTML = '❤️';
+                heart.style.position = 'fixed';
+                heart.style.left = '50vw';
+                heart.style.top = '50vh';
+                heart.style.fontSize = `${Math.random() * 20 + 20}px`;
+                heart.style.pointerEvents = 'none';
+                heart.style.zIndex = '9999';
+                heart.style.transition = 'all 1.2s cubic-bezier(0.25, 1, 0.5, 1)';
+                document.body.appendChild(heart);
+
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 280 + 100;
+                const x = Math.cos(angle) * velocity;
+                const y = Math.sin(angle) * velocity;
+
+                requestAnimationFrame(() => {
+                    heart.style.transform = `translate(${x}px, ${y}px) scale(0)`;
+                    heart.style.opacity = '0';
+                });
+
+                setTimeout(() => heart.remove(), 1200);
+            }
+        }
+
+        // Canvas Floating Hearts Background
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        let hearts = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class ParticleHeart {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 80;
+                this.size = Math.random() * 14 + 8;
+                this.speed = Math.random() * 1.5 + 0.5;
+                this.opacity = Math.random() * 0.5 + 0.3;
+                this.swing = Math.random() * 2 - 1;
+                this.angle = 0;
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.angle += 0.02;
+                this.x += Math.sin(this.angle) * this.swing;
+
+                if (this.y < -40) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                const topCurveHeight = this.size * 0.3;
+                ctx.moveTo(this.x, this.y + topCurveHeight);
+                ctx.bezierCurveTo(this.x, this.y, this.x - this.size / 2, this.y, this.x - this.size / 2, this.y + topCurveHeight);
+                ctx.bezierCurveTo(this.x - this.size / 2, this.y + (this.size + topCurveHeight) / 2, this.x, this.y + this.size, this.x, this.y + this.size);
+                ctx.bezierCurveTo(this.x, this.y + this.size, this.x + this.size / 2, this.y + (this.size + topCurveHeight) / 2, this.x + this.size / 2, this.y + topCurveHeight);
+                ctx.bezierCurveTo(this.x + this.size / 2, this.y, this.x, this.y, this.x, this.y + topCurveHeight);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function startHeartParticles() {
+            hearts = [];
+            for (let i = 0; i < 25; i++) {
+                hearts.push(new ParticleHeart());
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                hearts.forEach(h => {
+                    h.update();
+                    h.draw();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        window.onload = function() {
+            startHeartParticles();
+        };
+    </script>
+</body>
+</html>
